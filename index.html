@@ -2,456 +2,434 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Environmental Monitoring Dashboard</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Environmental Monitoring Dashboard</title>
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background:
-                radial-gradient(circle at 10% 10%, rgba(8,145,178,.12), transparent 30%),
-                radial-gradient(circle at 90% 30%, rgba(99,102,241,.12), transparent 30%),
-                #0b1120;
-            color: #f8fafc;
-        }
-
-        .font-mono-num {
-            font-family: 'JetBrains Mono', monospace;
-        }
-
-        .glass-card {
-            background: rgba(30,41,59,.65);
-            backdrop-filter: blur(14px);
-            border: 1px solid rgba(148,163,184,.13);
-            transition: .25s ease;
-        }
-
-        .glass-card:hover {
-            transform: translateY(-3px);
-            border-color: rgba(148,163,184,.35);
-        }
-
-        .compass-needle {
-            transition: transform .8s cubic-bezier(.34,1.56,.64,1);
-        }
-
-        .tab-active-water {
-            background: rgba(8,145,178,.2);
-            color: #67e8f9;
-            border: 1px solid rgba(6,182,212,.4);
-        }
-
-        .tab-active-air {
-            background: rgba(99,102,241,.2);
-            color: #a5b4fc;
-            border: 1px solid rgba(99,102,241,.4);
-        }
-
-        .tab-active-all {
-            background: #334155;
-            color: white;
-        }
-
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            display: inline-block;
-        }
-
-        .hidden-section {
-            display: none;
-        }
-    </style>
+<style>
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #0b1120;
+    color: #f8fafc;
+}
+.font-mono-num {
+    font-family: 'JetBrains Mono', monospace;
+}
+.glass-card {
+    background: rgba(30, 41, 59, 0.65);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    transition: transform .2s ease, border-color .2s ease;
+}
+.glass-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(148, 163, 184, .3);
+}
+.compass-needle {
+    transition: transform .8s cubic-bezier(.34,1.56,.64,1);
+}
+</style>
 </head>
 
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col justify-between antialiased">
 
 <!-- HEADER -->
-<header class="sticky top-0 z-20 border-b border-slate-800 bg-slate-900/90 backdrop-blur-xl">
+<header class="border-b border-slate-800/80 bg-slate-900/80 backdrop-blur-md sticky top-0 z-20">
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
 
-        <div>
-            <h1 class="text-xl sm:text-2xl font-bold flex items-center gap-3">
-                <span class="status-dot bg-emerald-400 animate-pulse"></span>
-                Environmental Monitoring System
-            </h1>
+<div>
+<h1 class="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+Environmental Monitoring System
+</h1>
 
-            <p class="text-xs sm:text-sm text-slate-400 mt-1">
-                Real-Time Water and Atmospheric Monitoring
-            </p>
-        </div>
+<p class="text-xs sm:text-sm text-slate-400 mt-1">
+Real-Time Water and Atmospheric Monitoring
+</p>
+</div>
 
-        <div class="flex flex-wrap items-center gap-3 text-xs">
+<div class="flex flex-wrap items-center gap-3 text-xs">
 
-            <div id="connection-badge"
-                class="flex items-center gap-2 px-3 py-2 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300">
-                <span class="status-dot bg-amber-400"></span>
-                Connecting to Firebase...
-            </div>
+<div id="connection-badge"
+class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300">
+<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+<span>Connecting to Firebase...</span>
+</div>
 
-            <div class="px-3 py-2 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
-                Last Update:
-                <span id="last-updated" class="font-mono-num">--:--:--</span>
-            </div>
+<div class="px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 font-mono-num">
+Last Update: <span id="last-updated">--:--:--</span>
+</div>
 
-        </div>
-    </div>
+</div>
+</div>
 
-    <!-- NAVIGATION -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-3">
+<!-- NAVIGATION -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3">
 
-        <nav class="flex p-1 rounded-xl bg-slate-950 border border-slate-800 w-full sm:w-fit">
+<nav class="inline-flex p-1 rounded-xl bg-slate-950/80 border border-slate-800 w-full sm:w-auto">
 
-            <button onclick="setFilter('all')" id="tab-all"
-                class="flex-1 px-5 py-2 rounded-lg text-sm font-semibold tab-active-all">
-                All Data
-            </button>
+<button onclick="setFilter('all')" id="tab-all"
+class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 text-white shadow">
+All Data
+</button>
 
-            <button onclick="setFilter('water')" id="tab-water"
-                class="flex-1 px-5 py-2 rounded-lg text-sm text-slate-400">
-                Water
-            </button>
+<button onclick="setFilter('water')" id="tab-water"
+class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 flex items-center justify-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+Water
+</button>
 
-            <button onclick="setFilter('air')" id="tab-air"
-                class="flex-1 px-5 py-2 rounded-lg text-sm text-slate-400">
-                Atmosphere
-            </button>
+<button onclick="setFilter('air')" id="tab-air"
+class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 flex items-center justify-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+Atmosphere
+</button>
 
-        </nav>
-    </div>
+</nav>
+</div>
 </header>
 
+<main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10 flex-grow">
 
-<main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-10 flex-grow">
+<!-- WATER SECTION -->
+<section id="section-water">
 
-    <!-- WATER SECTION -->
-    <section id="section-water">
+<div class="flex items-center justify-between mb-5 pb-3 border-b border-cyan-500/20">
 
-        <div class="flex justify-between items-center mb-5 pb-3 border-b border-cyan-500/20">
+<div class="flex items-center gap-3">
 
-            <div>
-                <h2 class="text-xl font-bold text-cyan-300">
-                    Water Environmental Conditions
-                </h2>
+<div class="p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400">
+<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+<path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+</svg>
+</div>
 
-                <p class="text-xs text-slate-400 mt-1">
-                    Physical and chemical water parameters
-                </p>
-            </div>
+<div>
+<h2 class="text-lg sm:text-xl font-bold text-cyan-300">Water Environment</h2>
+<p class="text-xs text-slate-400">Physical and chemical water parameters</p>
+</div>
 
-            <span class="text-xs px-3 py-1 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
-                Water Monitoring
-            </span>
+</div>
 
-        </div>
+<span class="text-xs px-2.5 py-1 rounded bg-cyan-950/80 text-cyan-300 border border-cyan-800/50">
+2 Parameters
+</span>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+</div>
 
-            <!-- WATER TEMPERATURE -->
-            <div class="glass-card rounded-2xl p-6">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-                <p class="text-sm text-slate-400">Water Temperature</p>
+<!-- WATER TEMPERATURE -->
+<div class="glass-card rounded-2xl p-6 relative overflow-hidden">
 
-                <div class="mt-4 flex items-baseline gap-2">
-                    <span id="water-temp"
-                        class="text-5xl font-bold font-mono-num">--</span>
+<div class="flex items-start justify-between">
 
-                    <span class="text-xl text-cyan-400">°C</span>
-                </div>
+<div>
+<p class="text-sm font-medium text-slate-400">Water Temperature</p>
 
-                <div class="mt-6 pt-4 border-t border-slate-700 flex justify-between text-xs">
-                    <span class="text-slate-400">Sensor Status</span>
-                    <span id="water-temp-status" class="text-slate-400">Not Available</span>
-                </div>
+<div class="mt-3 flex items-baseline gap-2">
+<span id="water-temp" class="text-4xl sm:text-5xl font-bold font-mono-num">--.-</span>
+<span class="text-xl font-semibold text-cyan-400">°C</span>
+</div>
+</div>
 
-            </div>
+<div class="p-3 rounded-xl bg-cyan-500/10 text-cyan-400">
+<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+<path stroke-linecap="round" stroke-linejoin="round" d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+</svg>
+</div>
+</div>
 
+<div class="mt-6 pt-4 border-t border-slate-700/50 flex items-center justify-between text-xs">
+<span class="text-slate-400">Thermal Condition</span>
+<span id="water-temp-status" class="text-slate-400">Waiting for data</span>
+</div>
 
-            <!-- SALINITY -->
-            <div class="glass-card rounded-2xl p-6">
+</div>
 
-                <p class="text-sm text-slate-400">Water Salinity</p>
+<!-- SALINITY -->
+<div class="glass-card rounded-2xl p-6 relative overflow-hidden">
 
-                <div class="mt-4 flex items-baseline gap-2">
-                    <span id="water-salinity"
-                        class="text-5xl font-bold font-mono-num">--</span>
+<div class="flex items-start justify-between">
 
-                    <span class="text-xl text-teal-400">PSU</span>
-                </div>
+<div>
+<p class="text-sm font-medium text-slate-400">Water Salinity</p>
 
-                <div class="mt-3 text-xs text-slate-400">
-                    Raw ADC:
-                    <span id="salinity-adc" class="text-teal-300 font-mono-num">--</span>
-                </div>
+<div class="mt-3 flex items-baseline gap-2">
+<span id="water-salinity" class="text-4xl sm:text-5xl font-bold font-mono-num">--.-</span>
+<span class="text-xl font-semibold text-teal-400">PSU</span>
+</div>
+</div>
 
-                <div class="mt-5 pt-4 border-t border-slate-700 flex justify-between text-xs">
-                    <span class="text-slate-400">Reading Status</span>
-                    <span id="water-salinity-status" class="text-slate-400">
-                        Waiting for data
-                    </span>
-                </div>
+<div class="p-3 rounded-xl bg-teal-500/10 text-teal-400">
+<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+<path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9"/>
+</svg>
+</div>
+</div>
 
-            </div>
+<div class="mt-6 pt-4 border-t border-slate-700/50 flex items-center justify-between text-xs">
+<span class="text-slate-400">Water Classification</span>
+<span id="water-salinity-status" class="text-teal-300">Waiting for data</span>
+</div>
 
-        </div>
+</div>
+</div>
+</section>
 
+<!-- ATMOSPHERE SECTION -->
+<section id="section-air">
 
-        <!-- WATER DISTANCE -->
-        <div class="glass-card rounded-2xl p-6 mt-6">
+<div class="flex items-center justify-between mb-5 pb-3 border-b border-indigo-500/20">
 
-            <p class="text-sm text-slate-400">Ultrasonic Sensor Distance</p>
+<div class="flex items-center gap-3">
 
-            <div class="mt-3 flex items-baseline gap-3">
-                <span id="water-distance"
-                    class="text-4xl font-bold font-mono-num">--</span>
+<div class="p-2.5 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400">
+<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+<path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+</svg>
+</div>
 
-                <span class="text-lg text-cyan-400">m</span>
-            </div>
-
-            <div class="mt-3 text-xs text-slate-400">
-                Distance in centimeters:
-                <span id="water-distance-cm" class="text-cyan-300 font-mono-num">--</span>
-                cm
-            </div>
-
-        </div>
-
-    </section>
-
-
-
-    <!-- ATMOSPHERE SECTION -->
-    <section id="section-air">
-
-        <div class="flex justify-between items-center mb-5 pb-3 border-b border-indigo-500/20">
-
-            <div>
-                <h2 class="text-xl font-bold text-indigo-300">
-                    Atmospheric Environmental Conditions
-                </h2>
-
-                <p class="text-xs text-slate-400 mt-1">
-                    Meteorological and atmospheric parameters
-                </p>
-            </div>
-
-            <span class="text-xs px-3 py-1 rounded bg-indigo-950 text-indigo-300 border border-indigo-800">
-                Weather Monitoring
-            </span>
-
-        </div>
-
-
-        <!-- ROW 1 -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-
-            <!-- TEMPERATURE -->
-            <div class="glass-card rounded-2xl p-6">
-
-                <p class="text-sm text-slate-400">Air Temperature</p>
-
-                <div class="mt-4 flex items-baseline gap-2">
-                    <span id="air-temp"
-                        class="text-4xl font-bold font-mono-num">--</span>
-
-                    <span class="text-lg text-amber-400">°C</span>
-                </div>
-
-                <div class="mt-5 pt-3 border-t border-slate-700 text-xs flex justify-between">
-                    <span class="text-slate-400">Condition</span>
-                    <span id="air-temp-status" class="text-amber-300">--</span>
-                </div>
-
-            </div>
-
-
-            <!-- HUMIDITY -->
-            <div class="glass-card rounded-2xl p-6">
-
-                <p class="text-sm text-slate-400">Relative Humidity</p>
-
-                <div class="mt-4 flex items-baseline gap-2">
-                    <span id="air-humidity"
-                        class="text-4xl font-bold font-mono-num">--</span>
-
-                    <span class="text-lg text-sky-400">%</span>
-                </div>
-
-                <div class="mt-6">
-                    <div class="w-full h-2 bg-slate-700 rounded-full">
-                        <div id="humidity-bar"
-                            class="h-2 bg-sky-400 rounded-full transition-all"
-                            style="width:0%">
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-
-            <!-- PRESSURE -->
-            <div class="glass-card rounded-2xl p-6">
-
-                <p class="text-sm text-slate-400">Atmospheric Pressure</p>
-
-                <div class="mt-4 flex items-baseline gap-2">
-                    <span id="air-pressure"
-                        class="text-4xl font-bold font-mono-num">--</span>
-
-                    <span class="text-lg text-purple-400">hPa</span>
-                </div>
-
-                <div class="mt-5 pt-3 border-t border-slate-700 text-xs flex justify-between">
-                    <span class="text-slate-400">Pressure Reading</span>
-                    <span class="text-purple-300">Live Sensor</span>
-                </div>
-
-            </div>
-
-        </div>
-
-
-        <!-- ROW 2 -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-            <!-- WIND SPEED -->
-            <div class="glass-card rounded-2xl p-6">
-
-                <p class="text-sm text-slate-400">Wind Speed</p>
-
-                <div class="mt-4 flex items-baseline gap-2">
-                    <span id="wind-speed"
-                        class="text-5xl font-bold font-mono-num">--</span>
-
-                    <span class="text-xl text-emerald-400">m/s</span>
-                </div>
-
-                <p class="mt-3 text-xs text-slate-400">
-                    Equivalent to
-                    <span id="wind-speed-kmh" class="text-white font-mono-num">--</span>
-                    km/h
-                </p>
-
-                <div class="mt-6 pt-4 border-t border-slate-700 flex justify-between text-xs">
-                    <span class="text-slate-400">Beaufort Scale</span>
-                    <span id="wind-beaufort" class="text-emerald-300">--</span>
-                </div>
-
-            </div>
-
-
-            <!-- WIND DIRECTION -->
-            <div class="glass-card rounded-2xl p-6 flex justify-between items-center gap-4">
-
-                <div>
-
-                    <p class="text-sm text-slate-400">Wind Direction</p>
-
-                    <div class="mt-4 flex items-baseline gap-2">
-                        <span id="wind-deg"
-                            class="text-4xl font-bold font-mono-num">---</span>
-
-                        <span class="text-xl text-indigo-400">°</span>
-                    </div>
-
-                    <p id="wind-cardinal"
-                        class="text-indigo-300 font-semibold mt-2">--</p>
-
-                    <p class="text-xs text-slate-400 mt-6">
-                        Compass Azimuth
-                    </p>
-
-                </div>
-
-
-                <!-- COMPASS -->
-                <div class="relative w-32 h-32 rounded-full border-2 border-slate-700 bg-slate-900 flex items-center justify-center shrink-0">
-
-                    <span class="absolute top-1 text-xs font-bold text-rose-400">N</span>
-                    <span class="absolute bottom-1 text-xs text-slate-400">S</span>
-                    <span class="absolute left-2 text-xs text-slate-400">W</span>
-                    <span class="absolute right-2 text-xs text-slate-400">E</span>
-
-                    <div id="compass-needle"
-                        class="compass-needle w-full h-full flex items-center justify-center">
-
-                        <svg class="w-16 h-16" viewBox="0 0 64 64">
-                            <polygon points="32,6 38,32 26,32" fill="#6366f1"/>
-                            <polygon points="32,58 38,32 26,32" fill="#475569"/>
-                            <circle cx="32" cy="32" r="4" fill="#f8fafc"/>
-                        </svg>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </section>
-
-
-    <!-- DATA INFORMATION -->
-    <section class="glass-card rounded-2xl p-5">
-
-        <h3 class="font-semibold text-white mb-4">
-            Latest Data Information
-        </h3>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-
-            <div>
-                <p class="text-xs text-slate-400">Date</p>
-                <p id="data-date" class="mt-1 font-mono-num">--</p>
-            </div>
-
-            <div>
-                <p class="text-xs text-slate-400">Time</p>
-                <p id="data-time" class="mt-1 font-mono-num">--</p>
-            </div>
-
-            <div>
-                <p class="text-xs text-slate-400">Firebase Timestamp</p>
-                <p id="data-timestamp" class="mt-1 font-mono-num text-xs">--</p>
-            </div>
-
-        </div>
-
-        <p id="data-source" class="text-xs text-slate-500 mt-5">
-            Waiting for Firebase data...
-        </p>
-
-    </section>
+<div>
+<h2 class="text-lg sm:text-xl font-bold text-indigo-300">Atmospheric Conditions</h2>
+<p class="text-xs text-slate-400">Weather and atmospheric parameters</p>
+</div>
+
+</div>
+
+<span class="text-xs px-2.5 py-1 rounded bg-indigo-950/80 text-indigo-300 border border-indigo-800/50">
+5 Parameters
+</span>
+
+</div>
+
+<!-- ROW 1 -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+
+<!-- AIR TEMPERATURE -->
+<div class="glass-card rounded-2xl p-6">
+
+<div class="flex items-start justify-between">
+<div>
+<p class="text-sm text-slate-400">Air Temperature</p>
+
+<div class="mt-3 flex items-baseline gap-2">
+<span id="air-temp" class="text-4xl font-bold font-mono-num">--.-</span>
+<span class="text-lg font-semibold text-amber-400">°C</span>
+</div>
+</div>
+
+<div class="p-2.5 rounded-xl bg-amber-500/10 text-amber-400">
+<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+<circle cx="12" cy="12" r="4"/>
+<path stroke-linecap="round" d="M12 2v2m0 16v2m10-10h-2M4 12H2"/>
+</svg>
+</div>
+</div>
+
+<div class="mt-5 pt-3 border-t border-slate-700/50 flex justify-between text-xs">
+<span class="text-slate-400">Condition</span>
+<span id="air-temp-status" class="text-amber-300">Waiting for data</span>
+</div>
+
+</div>
+
+<!-- HUMIDITY -->
+<div class="glass-card rounded-2xl p-6">
+
+<div class="flex items-start justify-between">
+<div>
+<p class="text-sm text-slate-400">Relative Humidity</p>
+
+<div class="mt-3 flex items-baseline gap-2">
+<span id="air-humidity" class="text-4xl font-bold font-mono-num">--.-</span>
+<span class="text-lg font-semibold text-sky-400">%</span>
+</div>
+</div>
+
+<div class="p-2.5 rounded-xl bg-sky-500/10 text-sky-400">
+<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+<path stroke-linecap="round" stroke-linejoin="round" d="M12 3s8 9 8 13a8 8 0 11-16 0c0-4 8-13 8-13z"/>
+</svg>
+</div>
+</div>
+
+<div class="mt-5 pt-3 border-t border-slate-700/50">
+<div class="w-full bg-slate-700/60 rounded-full h-1.5">
+<div id="humidity-bar" class="bg-sky-400 h-1.5 rounded-full transition-all duration-500" style="width:0%"></div>
+</div>
+</div>
+
+</div>
+
+<!-- PRESSURE -->
+<div class="glass-card rounded-2xl p-6">
+
+<div class="flex items-start justify-between">
+<div>
+<p class="text-sm text-slate-400">Atmospheric Pressure</p>
+
+<div class="mt-3 flex items-baseline gap-2">
+<span id="air-pressure" class="text-4xl font-bold font-mono-num">----.-</span>
+<span class="text-lg font-semibold text-purple-400">hPa</span>
+</div>
+</div>
+
+<div class="p-2.5 rounded-xl bg-purple-500/10 text-purple-400">
+<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+<circle cx="12" cy="12" r="9"/>
+<path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 3"/>
+</svg>
+</div>
+</div>
+
+<div class="mt-5 pt-3 border-t border-slate-700/50 flex justify-between text-xs">
+<span class="text-slate-400">Pressure Status</span>
+<span class="text-purple-300">Monitoring</span>
+</div>
+
+</div>
+</div>
+
+<!-- ROW 2 -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+<!-- WIND SPEED -->
+<div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
+
+<div class="flex items-start justify-between">
+<div>
+<p class="text-sm text-slate-400">Wind Speed</p>
+
+<div class="mt-3 flex items-baseline gap-2">
+<span id="wind-speed" class="text-4xl sm:text-5xl font-bold font-mono-num">--.-</span>
+<span class="text-xl font-semibold text-emerald-400">m/s</span>
+</div>
+
+<p class="text-xs text-slate-400 mt-1.5">
+Equivalent to <span id="wind-speed-kmh" class="text-slate-200 font-semibold">--.-</span> km/h
+</p>
+</div>
+
+<div class="p-3 rounded-xl bg-emerald-500/10 text-emerald-400">
+<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+<path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18m-7-7l7 7-7 7"/>
+</svg>
+</div>
+</div>
+
+<div class="mt-6 pt-4 border-t border-slate-700/50 flex justify-between text-xs">
+<span class="text-slate-400">Beaufort Scale</span>
+<span id="wind-beaufort" class="text-emerald-300">Waiting for data</span>
+</div>
+
+</div>
+
+<!-- WIND DIRECTION -->
+<div class="glass-card rounded-2xl p-6 flex items-center justify-between gap-4">
+
+<div class="flex flex-col justify-between h-full">
+
+<div>
+<p class="text-sm text-slate-400">Wind Direction</p>
+
+<div class="mt-3 flex items-baseline gap-2">
+<span id="wind-deg" class="text-4xl sm:text-5xl font-bold font-mono-num">---</span>
+<span class="text-xl font-semibold text-indigo-400">°</span>
+</div>
+
+<p id="wind-cardinal" class="text-sm font-semibold text-indigo-300 mt-1.5">
+Waiting for data
+</p>
+</div>
+
+<div class="mt-6 pt-4 border-t border-slate-700/50 text-xs text-slate-400">
+Compass Azimuth
+</div>
+</div>
+
+<!-- COMPASS -->
+<div class="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full border-2 border-slate-700 bg-slate-900/80 flex items-center justify-center shrink-0">
+
+<span class="absolute top-1.5 text-[10px] font-bold text-rose-400">N</span>
+<span class="absolute bottom-1.5 text-[10px] font-bold text-slate-400">S</span>
+<span class="absolute left-2 text-[10px] font-bold text-slate-400">W</span>
+<span class="absolute right-2 text-[10px] font-bold text-slate-400">E</span>
+
+<div id="compass-needle" class="compass-needle w-full h-full flex items-center justify-center">
+
+<svg class="w-16 h-16" viewBox="0 0 64 64">
+<polygon points="32,6 38,32 26,32" fill="#6366f1"/>
+<polygon points="32,58 38,32 26,32" fill="#475569"/>
+<circle cx="32" cy="32" r="4" fill="#f8fafc"/>
+</svg>
+
+</div>
+</div>
+
+</div>
+</div>
+</section>
+
+<!-- DATA INFORMATION -->
+<section class="glass-card rounded-2xl p-5">
+
+<div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+
+<div>
+<p class="text-sm font-semibold text-white">Latest Firebase Record</p>
+<p class="text-xs text-slate-400 mt-1">Data retrieved from the last child in cuaca/history</p>
+</div>
+
+<div class="text-xs text-slate-400 font-mono-num">
+Record Key: <span id="record-key" class="text-cyan-300">Waiting...</span>
+</div>
+
+</div>
+
+<div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+
+<div>
+<p class="text-slate-500">Date</p>
+<p id="record-date" class="text-slate-200 mt-1">--</p>
+</div>
+
+<div>
+<p class="text-slate-500">Recorded Time</p>
+<p id="record-time" class="text-slate-200 mt-1">--</p>
+</div>
+
+<div>
+<p class="text-slate-500">Distance</p>
+<p id="record-distance" class="text-slate-200 mt-1">-- m</p>
+</div>
+
+<div>
+<p class="text-slate-500">Rotation / Second</p>
+<p id="record-rotation" class="text-slate-200 mt-1">--</p>
+</div>
+
+</div>
+</section>
 
 </main>
 
-
-<!-- FOOTER -->
-<footer class="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
-
-    Environmental Monitoring Dashboard
-    <span class="text-slate-700">|</span>
-    Powered by ESP32 and Firebase Realtime Database
-
+<footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
+Environmental Telemetry Dashboard • Firebase Realtime Database
 </footer>
-
-
 
 <script>
 
-// =====================================================
+// ============================================
 // FIREBASE CONFIGURATION
-// =====================================================
+// ============================================
 
 const firebaseConfig = {
     apiKey: "AIzaSyCt2pkxO6vYpDXFHNqbFWmlMmS2JLlSjA0",
@@ -464,111 +442,82 @@ const firebaseConfig = {
     measurementId: "G-YKXYC252NV"
 };
 
-
-// INITIALIZE FIREBASE
+// Initialize Firebase
 firebase.initializeApp(firebaseConfig);
 
-const database = firebase.database();
+const db = firebase.database();
 
-
-// =====================================================
-// CONNECTION STATUS
-// =====================================================
-
-const badge = document.getElementById("connection-badge");
-
-function setConnectionStatus(connected, message) {
-
-    badge.className = connected
-        ? "flex items-center gap-2 px-3 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300"
-        : "flex items-center gap-2 px-3 py-2 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300";
-
-    badge.innerHTML = `
-        <span class="status-dot ${connected ? 'bg-emerald-400' : 'bg-amber-400'}"></span>
-        ${message}
-    `;
-}
-
-
-// =====================================================
+// ============================================
 // NAVIGATION FILTER
-// =====================================================
+// ============================================
 
 function setFilter(mode) {
 
     const water = document.getElementById("section-water");
     const air = document.getElementById("section-air");
 
-    const allTab = document.getElementById("tab-all");
-    const waterTab = document.getElementById("tab-water");
-    const airTab = document.getElementById("tab-air");
+    const tabs = {
+        all: document.getElementById("tab-all"),
+        water: document.getElementById("tab-water"),
+        air: document.getElementById("tab-air")
+    };
 
-    [allTab, waterTab, airTab].forEach(btn => {
-        btn.className =
-            "flex-1 px-5 py-2 rounded-lg text-sm text-slate-400";
+    Object.values(tabs).forEach(tab => {
+        tab.className =
+        "flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 transition-all";
     });
 
-    water.classList.remove("hidden-section");
-    air.classList.remove("hidden-section");
-
     if (mode === "all") {
+        water.classList.remove("hidden");
+        air.classList.remove("hidden");
+        tabs.all.className =
+        "flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 text-white shadow";
+    }
 
-        allTab.className += " tab-active-all";
+    if (mode === "water") {
+        water.classList.remove("hidden");
+        air.classList.add("hidden");
+        tabs.water.className =
+        "flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-cyan-950 text-cyan-300 border border-cyan-500/30";
+    }
 
-    } else if (mode === "water") {
-
-        air.classList.add("hidden-section");
-        waterTab.className += " tab-active-water";
-
-    } else if (mode === "air") {
-
-        water.classList.add("hidden-section");
-        airTab.className += " tab-active-air";
-
+    if (mode === "air") {
+        water.classList.add("hidden");
+        air.classList.remove("hidden");
+        tabs.air.className =
+        "flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-950 text-indigo-300 border border-indigo-500/30";
     }
 }
 
-
-// =====================================================
+// ============================================
 // HELPER FUNCTIONS
-// =====================================================
+// ============================================
 
-function getValue(data, keys) {
+function setText(id, value) {
+    document.getElementById(id).textContent = value;
+}
 
-    for (const key of keys) {
-
-        const value = data[key];
-
-        if (
-            value !== undefined &&
-            value !== null &&
-            value !== ""
-        ) {
-            const number = Number(value);
-
-            if (Number.isFinite(number)) {
-                return number;
-            }
-        }
+function validNumber(value) {
+    if (value === null || value === undefined || value === "") {
+        return null;
     }
 
-    return null;
+    const number = Number(value);
+
+    return Number.isFinite(number) ? number : null;
 }
 
+function displayNumber(value, decimals = 1) {
+    const number = validNumber(value);
 
-function formatValue(value, decimals = 1) {
-
-    return value === null
-        ? "--"
-        : value.toFixed(decimals);
+    return number === null ? "--.-" : number.toFixed(decimals);
 }
 
-
-// =====================================================
+// ============================================
 // WIND DIRECTION CONVERSION
-// =====================================================
+// ============================================
 
-function getWindDirection(direction) {
+function getWindDirection(value) {
 
     const directions = {
         "utara": 0,
@@ -589,44 +538,57 @@ function getWindDirection(direction) {
         "utara barat laut": 337.5
     };
 
-    const normalized = String(direction || "")
-        .trim()
-        .toLowerCase();
+    if (typeof value === "string") {
 
-    if (Object.prototype.hasOwnProperty.call(directions, normalized)) {
-        return directions[normalized];
+        const normalized = value.trim().toLowerCase();
+
+        if (directions[normalized] !== undefined) {
+            return directions[normalized];
+        }
+
+        const numeric = validNumber(value);
+
+        if (numeric !== null) {
+            return ((numeric % 360) + 360) % 360;
+        }
+
+        return null;
     }
 
-    const number = Number(direction);
+    const numeric = validNumber(value);
 
-    return Number.isFinite(number) && normalized !== ""
-        ? ((number % 360) + 360) % 360
-        : null;
+    return numeric === null
+        ? null
+        : ((numeric % 360) + 360) % 360;
 }
-
 
 function getCardinalDirection(deg) {
 
     const directions = [
-        "North", "North-Northeast",
-        "Northeast", "East-Northeast",
-        "East", "East-Southeast",
-        "Southeast", "South-Southeast",
-        "South", "South-Southwest",
-        "Southwest", "West-Southwest",
-        "West", "West-Northwest",
-        "Northwest", "North-Northwest"
+        "North (N)",
+        "North-Northeast (NNE)",
+        "Northeast (NE)",
+        "East-Northeast (ENE)",
+        "East (E)",
+        "East-Southeast (ESE)",
+        "Southeast (SE)",
+        "South-Southeast (SSE)",
+        "South (S)",
+        "South-Southwest (SSW)",
+        "Southwest (SW)",
+        "West-Southwest (WSW)",
+        "West (W)",
+        "West-Northwest (WNW)",
+        "Northwest (NW)",
+        "North-Northwest (NNW)"
     ];
 
-    return directions[
-        Math.round(deg / 22.5) % 16
-    ];
+    return directions[Math.round(deg / 22.5) % 16];
 }
 
-
-// =====================================================
+// ============================================
 // BEAUFORT SCALE
-// =====================================================
+// ============================================
 
 function getBeaufortLabel(speed) {
 
@@ -640,289 +602,264 @@ function getBeaufortLabel(speed) {
     return "Strong Wind";
 }
 
-
-// =====================================================
-// UPDATE WATER DASHBOARD
-// =====================================================
+// ============================================
+// UPDATE WATER DATA
+// ============================================
 
 function updateWaterUI(data) {
 
-    // Water temperature
-    // Only use a dedicated water temperature variable.
+    // Water temperature is only displayed when a
+    // dedicated water-temperature field exists.
 
-    const waterTemp = getValue(data, [
-        "suhu_air",
-        "water_temp",
-        "water_temperature"
-    ]);
+    const waterTemp = validNumber(
+        data.suhu_air ?? data.water_temp ?? data.water_temperature
+    );
 
-    document.getElementById("water-temp").textContent =
-        formatValue(waterTemp);
+    const salinity = validNumber(
+        data.salinitas_psu ?? data.salinitas ?? data.salinity
+    );
 
-    document.getElementById("water-temp-status").textContent =
-        waterTemp === null ? "Not Available" : "Available";
+    setText(
+        "water-temp",
+        waterTemp === null ? "N/A" : waterTemp.toFixed(1)
+    );
 
+    if (waterTemp === null) {
+        setText("water-temp-status", "No water temperature data");
+    } else if (waterTemp < 25) {
+        setText("water-temp-status", "Cool");
+    } else if (waterTemp <= 31) {
+        setText("water-temp-status", "Normal");
+    } else {
+        setText("water-temp-status", "Warm");
+    }
 
-    // Salinity
-    const salinity = getValue(data, [
-        "salinitas_psu"
-    ]);
+    // Negative salinity readings are invalid.
+    // Do not display them as actual water salinity.
 
-    const adc = getValue(data, [
-        "adc_salinitas_rata2"
-    ]);
+    if (salinity === null || salinity < 0) {
 
-    document.getElementById("salinity-adc").textContent =
-        formatValue(adc, 2);
-
-    const salinityElement =
-        document.getElementById("water-salinity");
-
-    const salinityStatus =
-        document.getElementById("water-salinity-status");
-
-    if (salinity === null || salinity < 0 || salinity > 100) {
-
-        salinityElement.textContent = "--";
-        salinityStatus.textContent = "Invalid Reading";
-        salinityStatus.className = "text-rose-400";
+        setText("water-salinity", "N/A");
+        setText("water-salinity-status", "Invalid sensor reading");
 
     } else {
 
-        salinityElement.textContent =
-            formatValue(salinity, 2);
+        setText("water-salinity", salinity.toFixed(2));
 
-        salinityStatus.textContent =
-            salinity <= 0.5
-                ? "Freshwater"
-                : salinity <= 30
-                    ? "Brackish Water"
-                    : "Seawater";
-
-        salinityStatus.className = "text-teal-300";
+        if (salinity < 0.5) {
+            setText("water-salinity-status", "Freshwater");
+        } else if (salinity < 30) {
+            setText("water-salinity-status", "Brackish Water");
+        } else {
+            setText("water-salinity-status", "Seawater");
+        }
     }
-
-
-    // Water distance
-    const distanceM = getValue(data, [
-        "jarak_meter"
-    ]);
-
-    const distanceCM = getValue(data, [
-        "jarak_cm"
-    ]);
-
-    document.getElementById("water-distance").textContent =
-        formatValue(distanceM, 2);
-
-    document.getElementById("water-distance-cm").textContent =
-        formatValue(distanceCM, 2);
 }
 
-
-// =====================================================
-// UPDATE ATMOSPHERE DASHBOARD
-// =====================================================
+// ============================================
+// UPDATE ATMOSPHERIC DATA
+// ============================================
 
 function updateAirUI(data) {
 
-    // Air temperature
-    const temp = getValue(data, ["suhu"]);
+    const temp = validNumber(data.suhu);
+    const humidity = validNumber(data.kelembaban);
+    const pressure = validNumber(data.tekanan);
 
-    document.getElementById("air-temp").textContent =
-        formatValue(temp, 2);
+    const windMs = validNumber(data.kecepatan_ms);
 
-    document.getElementById("air-temp-status").textContent =
-        temp === null
-            ? "Unavailable"
-            : temp < 25
-                ? "Cool"
-                : temp <= 31
-                    ? "Normal"
-                    : "Warm";
+    const windKmh = validNumber(data.kecepatan_kmh);
 
+    const windDirection = getWindDirection(data.arah_angin);
 
-    // Relative humidity
-    const humidity = getValue(data, ["kelembapan"]);
+    // Temperature
+    setText("air-temp", displayNumber(temp));
 
-    document.getElementById("air-humidity").textContent =
-        formatValue(humidity, 2);
+    if (temp === null) {
+        setText("air-temp-status", "No data");
+    } else if (temp < 25) {
+        setText("air-temp-status", "Cool");
+    } else if (temp <= 32) {
+        setText("air-temp-status", "Normal");
+    } else {
+        setText("air-temp-status", "Hot");
+    }
+
+    // Humidity
+    setText("air-humidity", displayNumber(humidity));
 
     document.getElementById("humidity-bar").style.width =
         humidity === null
-            ? "0%"
-            : Math.min(100, Math.max(0, humidity)) + "%";
-
+        ? "0%"
+        : `${Math.min(100, Math.max(0, humidity))}%`;
 
     // Atmospheric pressure
-    const pressure = getValue(data, ["tekanan"]);
-
-    document.getElementById("air-pressure").textContent =
-        formatValue(pressure, 2);
-
+    setText("air-pressure", displayNumber(pressure));
 
     // Wind speed
-    let windMs = getValue(data, ["kecepatan_ms"]);
+    setText("wind-speed", displayNumber(windMs));
 
-    let windKmh = getValue(data, ["kecepatan_kmh"]);
+    setText(
+        "wind-speed-kmh",
+        windKmh === null
+            ? (windMs === null ? "--.-" : (windMs * 3.6).toFixed(1))
+            : windKmh.toFixed(1)
+    );
 
-    if (windMs === null && windKmh !== null) {
-        windMs = windKmh / 3.6;
-    }
-
-    if (windKmh === null && windMs !== null) {
-        windKmh = windMs * 3.6;
-    }
-
-    document.getElementById("wind-speed").textContent =
-        formatValue(windMs, 2);
-
-    document.getElementById("wind-speed-kmh").textContent =
-        formatValue(windKmh, 2);
-
-    document.getElementById("wind-beaufort").textContent =
-        windMs === null ? "--" : getBeaufortLabel(windMs);
-
+    setText(
+        "wind-beaufort",
+        windMs === null ? "No data" : getBeaufortLabel(windMs)
+    );
 
     // Wind direction
-    const direction = getWindDirection(data.arah_angin);
+    if (windDirection === null) {
 
-    document.getElementById("wind-deg").textContent =
-        direction === null ? "---" : Math.round(direction);
+        setText("wind-deg", "---");
+        setText("wind-cardinal", "No direction data");
+        document.getElementById("compass-needle").style.transform = "rotate(0deg)";
 
-    document.getElementById("wind-cardinal").textContent =
-        direction === null
-            ? "--"
-            : getCardinalDirection(direction);
+    } else {
 
-    document.getElementById("compass-needle").style.transform =
-        direction === null
-            ? "rotate(0deg)"
-            : `rotate(${direction}deg)`;
-}
+        const degree = Math.round(windDirection);
 
+        setText("wind-deg", degree);
+        setText("wind-cardinal", getCardinalDirection(windDirection));
 
-// =====================================================
-// UPDATE DATA INFORMATION
-// =====================================================
-
-function updateDataInformation(data, source) {
-
-    document.getElementById("data-date").textContent =
-        data.tanggal || "--";
-
-    document.getElementById("data-time").textContent =
-        data.waktu || "--";
-
-    document.getElementById("data-timestamp").textContent =
-        data.timestamp || "--";
-
-    document.getElementById("data-source").textContent =
-        "Data source: Firebase Realtime Database / " + source;
-
-    document.getElementById("last-updated").textContent =
-        data.waktu || "--:--:--";
-}
-
-
-// =====================================================
-// RENDER FIREBASE DATA
-// =====================================================
-
-function renderData(data, source) {
-
-    if (!data || typeof data !== "object") {
-        return false;
+        document.getElementById("compass-needle").style.transform =
+            `rotate(${degree}deg)`;
     }
-
-    updateWaterUI(data);
-    updateAirUI(data);
-    updateDataInformation(data, source);
-
-    return true;
 }
 
+// ============================================
+// UPDATE RECORD INFORMATION
+// ============================================
 
-// =====================================================
-// GET LATEST DATA FROM cuaca/history
-// =====================================================
+function updateRecordInfo(data, key) {
 
-const historyRef = database
-    .ref("cuaca/history")
-    .orderByChild("timestamp")
+    setText("record-key", key || "--");
+
+    setText("record-date", data.tanggal || "--");
+
+    setText("record-time", data.waktu || "--");
+
+    const distance = validNumber(data.jarak_meter);
+
+    setText(
+        "record-distance",
+        distance === null ? "-- m" : distance.toFixed(2) + " m"
+    );
+
+    setText(
+        "record-rotation",
+        displayNumber(data.rotasi_per_detik, 0)
+    );
+}
+
+// ============================================
+// CONNECTION STATUS
+// ============================================
+
+function setConnectionStatus(connected, message) {
+
+    const badge = document.getElementById("connection-badge");
+
+    if (connected) {
+
+        badge.className =
+        "flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300";
+
+        badge.innerHTML =
+        '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>' +
+        '<span>Firebase Connected</span>';
+
+    } else {
+
+        badge.className =
+        "flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-300";
+
+        badge.innerHTML =
+        '<span class="w-2 h-2 rounded-full bg-red-400"></span>' +
+        '<span>' + message + '</span>';
+    }
+}
+
+// ============================================
+// FIREBASE: GET LAST RECORD
+// ============================================
+
+// IMPORTANT:
+// Data is retrieved using the LAST CHILD KEY.
+// Timestamp, date and time are NOT used to
+// determine which record is the newest.
+
+const historyRef = db.ref("cuaca/history")
+    .orderByKey()
     .limitToLast(1);
 
-
-historyRef.on("value", (snapshot) => {
+historyRef.on("value", function(snapshot) {
 
     if (!snapshot.exists()) {
 
-        document.getElementById("data-source").textContent =
-            "No records found in cuaca/history";
-
-        setConnectionStatus(true, "Connected - No Data");
-
+        setConnectionStatus(false, "No Firebase Data");
         return;
     }
 
     let latestData = null;
     let latestKey = null;
 
-    snapshot.forEach((childSnapshot) => {
+    // Firebase iterates children in query order.
+    // Since limitToLast(1) is used, this is the
+    // last record stored in cuaca/history.
+
+    snapshot.forEach(function(childSnapshot) {
 
         latestKey = childSnapshot.key;
         latestData = childSnapshot.val();
 
     });
 
-    if (!latestData) return;
+    if (!latestData) {
+        setConnectionStatus(false, "Empty Record");
+        return;
+    }
 
     console.log("Latest Firebase Key:", latestKey);
     console.log("Latest Firebase Data:", latestData);
 
-    renderData(
-        latestData,
-        "cuaca/history/" + latestKey
+    // Update dashboard
+    updateAirUI(latestData);
+    updateWaterUI(latestData);
+    updateRecordInfo(latestData, latestKey);
+
+    // Use the record's stored time for display.
+    // Do not use timestamp to select the record.
+
+    setText(
+        "last-updated",
+        latestData.waktu || "--:--:--"
     );
 
-    setConnectionStatus(true, "Firebase Connected");
+    setConnectionStatus(true);
 
-}, (error) => {
+}, function(error) {
 
     console.error("Firebase Error:", error);
 
-    setConnectionStatus(false, "Firebase Read Error");
-
-    document.getElementById("data-source").textContent =
-        "Error: " + error.message;
+    setConnectionStatus(false, "Firebase Error");
 
 });
 
-
-// =====================================================
+// ============================================
 // FIREBASE CONNECTION MONITOR
-// =====================================================
+// ============================================
 
-database.ref(".info/connected").on("value", (snapshot) => {
+db.ref(".info/connected").on("value", function(snapshot) {
 
-    if (snapshot.val() === true) {
-
-        setConnectionStatus(true, "Firebase Connected");
-
-    } else {
-
-        setConnectionStatus(false, "Firebase Disconnected");
-
+    if (!snapshot.val()) {
+        setConnectionStatus(false, "Disconnected");
     }
 
 });
-
-
-// =====================================================
-// DEFAULT VIEW
-// =====================================================
-
-setFilter("all");
 
 </script>
 
