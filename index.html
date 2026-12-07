@@ -546,10 +546,10 @@ function updateCard(id, value, decimals = 2) {
     document.getElementById(id).textContent = formatValue(value, decimals);
 }
 
-// Menyimpan tanggal dari data sebelumnya untuk mendeteksi pergantian hari
-let lastDateString = "";
+// Variabel untuk melacak tanggal sebelumnya agar tanggal baru hanya muncul sekali saat berganti hari
+let lastDisplayedDate = "";
 
-function formatTimestamp(item, index) {
+function formatTimestamp(item) {
     const rawTime = item.timestamp || item.waktu || item.time || item.date || item.created_at;
     let dateObj = null;
 
@@ -573,30 +573,21 @@ function formatTimestamp(item, index) {
         second: '2-digit'
     });
 
+    // Tanggal untuk mewakili hari pada bagian bawah grafik
     const dateString = dateObj.toLocaleDateString('id-ID', {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric'
     });
 
-    const hours = dateObj.getHours();
-    const minutes = dateObj.getMinutes();
-    const seconds = dateObj.getSeconds();
-
+    // Tampilkan tanggal hanya saat tanggal tersebut pertama kali muncul / berganti hari
     let displayDate = "";
-
-    // Tanggal akan muncul jika:
-    // 1. Ini adalah data pertama pada grafik (index === 0)
-    // 2. Terjadi pergantian hari (tanggal berbeda dari data sebelumnya)
-    // 3. Waktu data yang masuk berada tepat pada jam 00 (jam 00:00 - 00:01)
-    const isMidnight = (hours === 0 && minutes <= 1);
-
-    if (index === 0 || dateString !== lastDateString || isMidnight) {
+    if (dateString !== lastDisplayedDate) {
         displayDate = dateString;
-        lastDateString = dateString;
+        lastDisplayedDate = dateString;
     }
 
-    // Baris 1: Jam:Menit:Detik, Baris 2: Tanggal (jika memenuhi kondisi pergantian 00 / hari baru)
+    // Mengembalikan array: Barisan atas adalah Jam, Barisan bawah adalah Tanggal
     return [timeString, displayDate];
 }
 
@@ -648,14 +639,14 @@ function updateDashboard(snapshot) {
     updateCard("waterDistance", waterDistance);
 
     /* BUILD GRAPH DATA */
-    lastDateString = ""; // Reset pelacak tanggal setiap kali data diperbarui secara penuh
+    lastDisplayedDate = ""; // Reset pelacak tanggal setiap kali data diperbarui secara penuh
     const labels = [];
     const distanceData = [];
     const salinityData = [];
     const temperatureData = [];
 
-    records.forEach((item, index) => {
-        labels.push(formatTimestamp(item, index));
+    records.forEach((item) => {
+        labels.push(formatTimestamp(item));
 
         let distance = firstValidValue(item, ["jarak_meter", "distance_meter"]);
         if (distance === null) {
@@ -666,4 +657,11 @@ function updateDashboard(snapshot) {
         const salinity = firstValidValue(item, ["salinitas_psu", "salinitas", "salinity"]);
         const temperature = firstValidValue(item, ["suhu_air", "suhu_air_c", "water_temperature", "suhu"]);
 
-    
+        distanceData.push(distance !== null && distance >= 0 ? distance : null);
+        salinityData.push(salinity !== null && salinity >= 0 ? salinity : null);
+        temperatureData.push(temperature);
+    });
+
+    /* UPDATE ALL THREE CHARTS */
+    updateChart(charts.distance, labels, distanceData);
+  
