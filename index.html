@@ -473,7 +473,7 @@ const commonOptions = {
             ticks: { maxTicksLimit: 10 },
             title: {
                 display: true,
-                text: "Waktu & Tanggal" // Keterangan sumbu X
+                text: "Waktu (Jam:Menit:Detik) & Tanggal"
             }
         },
         y: {
@@ -522,7 +522,7 @@ const charts = {
 };
 
 /* =====================================================
-   DATA PROCESSING & FORMATTING WAKTU
+   DATA PROCESSING & FORMATTING WAKTU & TANGGAL
 ===================================================== */
 function numericValue(value) {
     if (value === null || value === undefined || value === "") return null;
@@ -546,45 +546,50 @@ function updateCard(id, value, decimals = 2) {
     document.getElementById(id).textContent = formatValue(value, decimals);
 }
 
-// Fungsi untuk mengekstrak dan memformat waktu & tanggal dari data Firebase
+// Variabel untuk menyimpan cache tanggal agar tanggal hanya ditampilkan sekali per hari pada grafik
+let lastDisplayedDate = "";
+
 function formatTimestamp(item) {
-    // Cari field waktu yang mungkin ada di data Firebase Anda
     const rawTime = item.timestamp || item.waktu || item.time || item.date || item.created_at;
-    
     let dateObj = null;
 
     if (rawTime) {
-        // Jika format berupa angka (Millisecond/Second Unix Timestamp)
         if (!isNaN(rawTime)) {
             const num = Number(rawTime);
             dateObj = new Date(num > 10000000000 ? num : num * 1000);
         } else {
-            // Jika format string (misal: "2026-06-07 14:30:00" atau ISO string)
             dateObj = new Date(rawTime);
         }
     }
 
-    // Jika gagal di-parse atau tidak ada field waktu, gunakan waktu saat ini (fallback)
     if (!dateObj || isNaN(dateObj.getTime())) {
         dateObj = new Date();
     }
 
-    // Ambil Jam:Menit:Detik untuk baris utama
+    // Ambil Jam:Menit:Detik untuk menampilkan setiap data masuk
     const timeString = dateObj.toLocaleTimeString('id-ID', {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit'
     });
 
-    // Ambil Tanggal/Bulan/Tahun untuk baris di bawahnya
+    // Ambil Tanggal di bagian paling bawah grafik
     const dateString = dateObj.toLocaleDateString('id-ID', {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric'
     });
 
-    // Menggunakan array (multi-line label di Chart.js) agar tanggal otomatis berada di bawah jam
-    return [timeString, dateString];
+    // Jika tanggal sama dengan data sebelumnya, tampilkan string kosong agar tidak berulang-ulang, 
+    // namun tanggal tetap terwakili di bagian bawah grafik.
+    let displayDate = "";
+    if (dateString !== lastDisplayedDate) {
+        displayDate = dateString;
+        lastDisplayedDate = dateString;
+    }
+
+    // Baris 1: Waktu data masuk, Baris 2: Tanggal (di bagian bawah)
+    return [timeString, displayDate];
 }
 
 /* =====================================================
@@ -635,13 +640,15 @@ function updateDashboard(snapshot) {
     updateCard("waterDistance", waterDistance);
 
     /* BUILD GRAPH DATA */
+    // Reset cache tanggal sebelum meload ulang array label grafik
+    lastDisplayedDate = "";
+
     const labels = [];
     const distanceData = [];
     const salinityData = [];
     const temperatureData = [];
 
     records.forEach((item) => {
-        // Menggunakan waktu data masuk/timestamp dari item Firebase
         labels.push(formatTimestamp(item));
 
         let distance = firstValidValue(item, ["jarak_meter", "distance_meter"]);
