@@ -8,10 +8,6 @@
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-    <!-- Firebase SDK -->
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-
     <style>
         * {
             margin: 0;
@@ -408,6 +404,10 @@
 
 </div>
 
+<!-- FIREBASE SDK (Compat Version agar aman di Hosting CDN/Vercel tanpa Build Tool) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
 <script>
 /* =====================================================
    FIREBASE CONFIGURATION
@@ -673,5 +673,4 @@ function updateDashboard(snapshot) {
     updateChart(charts.salinity, labels, salinityData);
     updateChart(charts.temperature, labels, temperatureData);
 
-    /* RECORD COUNTS */
-    document.getElementById("airDataCount
+    /* RECO
