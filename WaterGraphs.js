@@ -16,10 +16,79 @@ import {
   Legend
 } from "recharts";
 
+// Format tanggal dan waktu Indonesia
+function formatDateTime(value) {
+  if (!value) return "-";
+
+  const date = new Date(value);
+
+  if (isNaN(date.getTime())) return "-";
+
+  return date.toLocaleString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false
+  });
+}
+
+// Mengambil waktu dari data Firebase
+function getTimestamp(item, key) {
+  const possibleFields = [
+    item.timestamp,
+    item.waktu,
+    item.datetime,
+    item.tanggal,
+    item.date,
+    item.created_at
+  ];
+
+  for (const value of possibleFields) {
+    if (value === undefined || value === null || value === "") {
+      continue;
+    }
+
+    // Timestamp Unix dalam milidetik atau detik
+    if (typeof value === "number" || !isNaN(Number(value))) {
+      const numeric = Number(value);
+      const timestamp = numeric < 100000000000
+        ? numeric * 1000
+        : numeric;
+
+      const date = new Date(timestamp);
+
+      if (!isNaN(date.getTime())) return date.getTime();
+    }
+
+    // Format tanggal berupa string
+    const parsed = new Date(value);
+
+    if (!isNaN(parsed.getTime())) {
+      return parsed.getTime();
+    }
+  }
+
+  // Jika key Firebase berupa timestamp
+  if (/^\d{10,13}$/.test(String(key))) {
+    const numeric = Number(key);
+    return numeric < 100000000000
+      ? numeric * 1000
+      : numeric;
+  }
+
+  // Jika tidak ditemukan timestamp
+  return null;
+}
+
 export default function WaterGraphs() {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [lastUpdate, setLastUpdate] = useState(null);
 
   useEffect(() => {
     const historyQuery = query(
@@ -33,7 +102,6 @@ export default function WaterGraphs() {
         const result = [];
         let index = 0;
 
-        // Mengikuti urutan key Firebase
         snapshot.forEach((child) => {
           const item = child.val();
 
@@ -48,14 +116,27 @@ export default function WaterGraphs() {
               ? distanceCm / 100
               : null;
 
+          const timestamp = getTimestamp(item, child.key);
+
           index++;
 
           result.push({
             id: child.key,
-            label: `Data ${index}`,
+
+            timestamp,
+
+            label: timestamp
+              ? new Date(timestamp).toLocaleTimeString("id-ID", {
+                  timeZone: "Asia/Jakarta",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  second: "2-digit",
+                  hour12: false
+                })
+              : `Data ${index}`,
 
             distance:
-              distance !== null && distance >= 0
+              distance !== null && Number.isFinite(distance) && distance >= 0
                 ? Number(distance.toFixed(3))
                 : null,
 
@@ -71,7 +152,26 @@ export default function WaterGraphs() {
           });
         });
 
+        // Urutkan berdasarkan waktu pengukuran
+        result.sort((a, b) => {
+          if (a.timestamp === null) return 1;
+          if (b.timestamp === null) return -1;
+          return a.timestamp - b.timestamp;
+        });
+
         setData(result);
+
+        // Update terakhir berdasarkan data Firebase terbaru
+        const validTimestamps = result
+          .filter(item => item.timestamp !== null)
+          .map(item => item.timestamp);
+
+        setLastUpdate(
+          validTimestamps.length
+            ? Math.max(...validTimestamps)
+            : null
+        );
+
         setLoading(false);
         setError("");
       },
@@ -109,7 +209,6 @@ export default function WaterGraphs() {
     item => item.temperature !== null
   ).length;
 
-  // Komponen grafik yang digunakan bersama
   function GraphCard({
     title,
     subtitle,
@@ -121,6 +220,10 @@ export default function WaterGraphs() {
     const chartData = data.filter(
       item => item[dataKey] !== null
     );
+
+    const latestRecord = [...chartData]
+      .reverse()
+      .find(item => item.timestamp !== null);
 
     return (
       <div className="glass-card rounded-2xl p-6">
@@ -187,6 +290,13 @@ export default function WaterGraphs() {
                 <Tooltip
                   contentStyle={chartStyle}
                   labelStyle={{ color: "#94a3b8" }}
+                  labelFormatter={(label, payload) => {
+                    const timestamp = payload?.[0]?.payload?.timestamp;
+
+                    return timestamp
+                      ? formatDateTime(timestamp)
+                      : label;
+                  }}
                   formatter={(value) => [
                     `${value} ${unit.trim()}`,
                     title
@@ -213,9 +323,50 @@ export default function WaterGraphs() {
 
         </div>
 
-        <div className="mt-4 pt-3 border-t border-slate-700/50 flex justify-between text-xs text-slate-400">
+        {/* INFORMASI TANGGAL DAN UPDATE */}
+        <div className="mt-4 pt-4 border-t border-slate-700/50 grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+          <div>
+            <p className="text-xs text-slate-500 mb-1">
+              Measurement Date
+            </p>
+
+            <p className="text-sm text-slate-300">
+              {latestRecord
+                ? new Date(latestRecord.timestamp).toLocaleDateString(
+                    "id-ID",
+                    {
+                      timeZone: "Asia/Jakarta",
+                      day: "2-digit",
+                      month: "long",
+                      year: "numeric"
+                    }
+                  )
+                : "-"}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs text-slate-500 mb-1">
+              Last Data Update
+            </p>
+
+            <p className="text-sm text-cyan-300 font-mono-num">
+              {latestRecord
+                ? formatDateTime(latestRecord.timestamp)
+                : "-"}
+            </p>
+          </div>
+
+        </div>
+
+        <div className="mt-3 pt-3 border-t border-slate-700/50 flex justify-between text-xs text-slate-400">
           <span>Firebase Realtime Database</span>
-          <span>Live Updates</span>
+
+          <span className="flex items-center gap-2 text-emerald-400">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            Live Updates
+          </span>
         </div>
 
       </div>
@@ -249,6 +400,16 @@ export default function WaterGraphs() {
           </p>
         </div>
 
+        <div>
+          <p className="text-xs text-slate-500">
+            Latest Firebase Data
+          </p>
+
+          <p className="text-sm text-cyan-300 font-mono-num">
+            {formatDateTime(lastUpdate)}
+          </p>
+        </div>
+
         <div className="flex items-center gap-2 text-emerald-400 text-sm">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           Real-time Monitoring
@@ -274,7 +435,6 @@ export default function WaterGraphs() {
       {!loading && !error && (
         <div className="grid grid-cols-1 gap-6">
 
-          {/* DISTANCE */}
           <GraphCard
             title="Water Sensor Distance"
             subtitle="Distance measurement history"
@@ -284,7 +444,6 @@ export default function WaterGraphs() {
             total={validDistance}
           />
 
-          {/* SALINITY */}
           <GraphCard
             title="Water Salinity"
             subtitle="Salinity measurement history"
@@ -294,7 +453,6 @@ export default function WaterGraphs() {
             total={validSalinity}
           />
 
-          {/* TEMPERATURE */}
           <GraphCard
             title="Water Temperature"
             subtitle="Water temperature measurement history"
@@ -309,4 +467,5 @@ export default function WaterGraphs() {
 
     </section>
   );
-}
+            }
+                
