@@ -546,10 +546,10 @@ function updateCard(id, value, decimals = 2) {
     document.getElementById(id).textContent = formatValue(value, decimals);
 }
 
-// Variabel untuk menyimpan cache tanggal agar tanggal hanya ditampilkan sekali per hari pada grafik
-let lastDisplayedDate = "";
+// Menyimpan tanggal dari data sebelumnya untuk mendeteksi pergantian hari
+let lastDateString = "";
 
-function formatTimestamp(item) {
+function formatTimestamp(item, index) {
     const rawTime = item.timestamp || item.waktu || item.time || item.date || item.created_at;
     let dateObj = null;
 
@@ -566,29 +566,37 @@ function formatTimestamp(item) {
         dateObj = new Date();
     }
 
-    // Ambil Jam:Menit:Detik untuk menampilkan setiap data masuk
+    // Waktu (Jam:Menit:Detik) yang selalu tampil untuk setiap data masuk
     const timeString = dateObj.toLocaleTimeString('id-ID', {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit'
     });
 
-    // Ambil Tanggal di bagian paling bawah grafik
     const dateString = dateObj.toLocaleDateString('id-ID', {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric'
     });
 
-    // Jika tanggal sama dengan data sebelumnya, tampilkan string kosong agar tidak berulang-ulang, 
-    // namun tanggal tetap terwakili di bagian bawah grafik.
+    const hours = dateObj.getHours();
+    const minutes = dateObj.getMinutes();
+    const seconds = dateObj.getSeconds();
+
     let displayDate = "";
-    if (dateString !== lastDisplayedDate) {
+
+    // Tanggal akan muncul jika:
+    // 1. Ini adalah data pertama pada grafik (index === 0)
+    // 2. Terjadi pergantian hari (tanggal berbeda dari data sebelumnya)
+    // 3. Waktu data yang masuk berada tepat pada jam 00 (jam 00:00 - 00:01)
+    const isMidnight = (hours === 0 && minutes <= 1);
+
+    if (index === 0 || dateString !== lastDateString || isMidnight) {
         displayDate = dateString;
-        lastDisplayedDate = dateString;
+        lastDateString = dateString;
     }
 
-    // Baris 1: Waktu data masuk, Baris 2: Tanggal (di bagian bawah)
+    // Baris 1: Jam:Menit:Detik, Baris 2: Tanggal (jika memenuhi kondisi pergantian 00 / hari baru)
     return [timeString, displayDate];
 }
 
@@ -640,16 +648,14 @@ function updateDashboard(snapshot) {
     updateCard("waterDistance", waterDistance);
 
     /* BUILD GRAPH DATA */
-    // Reset cache tanggal sebelum meload ulang array label grafik
-    lastDisplayedDate = "";
-
+    lastDateString = ""; // Reset pelacak tanggal setiap kali data diperbarui secara penuh
     const labels = [];
     const distanceData = [];
     const salinityData = [];
     const temperatureData = [];
 
-    records.forEach((item) => {
-        labels.push(formatTimestamp(item));
+    records.forEach((item, index) => {
+        labels.push(formatTimestamp(item, index));
 
         let distance = firstValidValue(item, ["jarak_meter", "distance_meter"]);
         if (distance === null) {
@@ -660,43 +666,4 @@ function updateDashboard(snapshot) {
         const salinity = firstValidValue(item, ["salinitas_psu", "salinitas", "salinity"]);
         const temperature = firstValidValue(item, ["suhu_air", "suhu_air_c", "water_temperature", "suhu"]);
 
-        distanceData.push(distance !== null && distance >= 0 ? distance : null);
-        salinityData.push(salinity !== null && salinity >= 0 ? salinity : null);
-        temperatureData.push(temperature);
-    });
-
-    /* UPDATE ALL THREE CHARTS */
-    updateChart(charts.distance, labels, distanceData);
-    updateChart(charts.salinity, labels, salinityData);
-    updateChart(charts.temperature, labels, temperatureData);
-
-    /* RECORD COUNTS */
-    document.getElementById("airDataCount").textContent = records.length + " records";
-    document.getElementById("waterDataCount").textContent = records.length + " records";
-    document.getElementById("connectionStatus").textContent = "Firebase Connected";
-    document.getElementById("statusDot").classList.add("online");
-}
-
-function updateChart(chart, labels, data) {
-    chart.data.labels = labels;
-    chart.data.datasets[0].data = data;
-    chart.update("none");
-}
-
-/* =====================================================
-   FIREBASE REALTIME LISTENER
-===================================================== */
-historyRef.on(
-    "value",
-    snapshot => {
-        updateDashboard(snapshot);
-    },
-    error => {
-        console.error("Firebase error:", error);
-        document.getElementById("connectionStatus").textContent = "Connection Error";
-        document.getElementById("statusDot").classList.remove("online");
-    }
-);
-</script>
-</body>
-</html>
+    
