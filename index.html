@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -199,13 +197,6 @@
             width: 100%;
         }
 
-        .empty {
-            color: #91a9b8;
-            font-size: 13px;
-            text-align: center;
-            padding: 30px 0;
-        }
-
         .info-bar {
             display: flex;
             justify-content: space-between;
@@ -280,14 +271,12 @@
 
     <!-- AIR SECTION -->
     <section id="airSection">
-
         <div class="section-title">
             <h2>Atmospheric Conditions</h2>
             <p>Real-time environmental weather parameters</p>
         </div>
 
         <div class="cards">
-
             <div class="card">
                 <div class="card-icon">🌡️</div>
                 <div class="card-label">Air Temperature</div>
@@ -331,7 +320,6 @@
                     <span class="card-value" id="windDirection" style="font-size:23px">--</span>
                 </div>
             </div>
-
         </div>
 
         <div class="info-bar">
@@ -342,14 +330,12 @@
 
     <!-- WATER SECTION -->
     <section id="waterSection" class="hidden">
-
         <div class="section-title">
             <h2>Water Conditions</h2>
             <p>Real-time water monitoring parameters</p>
         </div>
 
         <div class="cards">
-
             <div class="card">
                 <div class="card-icon">🌡️</div>
                 <div class="card-label">Water Temperature</div>
@@ -376,11 +362,9 @@
                     <span class="card-unit">m</span>
                 </div>
             </div>
-
         </div>
 
         <div class="charts">
-
             <div class="chart-card">
                 <div class="chart-heading">
                     <h3>Water Distance</h3>
@@ -410,7 +394,6 @@
                     <canvas id="temperatureChart"></canvas>
                 </div>
             </div>
-
         </div>
 
         <div class="info-bar">
@@ -429,7 +412,6 @@
 /* =====================================================
    FIREBASE CONFIGURATION
 ===================================================== */
-
 const firebaseConfig = {
     apiKey: "AIzaSyCt2pkxO6vYpDXFHNqbFWmlMmS2JLlSjA0",
     authDomain: "arah-angin-76f91.firebaseapp.com",
@@ -442,36 +424,18 @@ const firebaseConfig = {
 };
 
 firebase.initializeApp(firebaseConfig);
-
 const database = firebase.database();
-
-/* Firebase data path */
 const historyRef = database.ref("cuaca/history");
-
 
 /* =====================================================
    NAVIGATION
 ===================================================== */
-
 function showSection(section) {
+    document.getElementById("airSection").classList.toggle("hidden", section !== "air");
+    document.getElementById("waterSection").classList.toggle("hidden", section !== "water");
+    document.getElementById("airBtn").classList.toggle("active", section === "air");
+    document.getElementById("waterBtn").classList.toggle("active", section === "water");
 
-    document.getElementById("airSection").classList.toggle(
-        "hidden", section !== "air"
-    );
-
-    document.getElementById("waterSection").classList.toggle(
-        "hidden", section !== "water"
-    );
-
-    document.getElementById("airBtn").classList.toggle(
-        "active", section === "air"
-    );
-
-    document.getElementById("waterBtn").classList.toggle(
-        "active", section === "water"
-    );
-
-    // Resize charts after switching sections
     setTimeout(() => {
         Object.values(charts).forEach(chart => {
             if (chart) chart.resize();
@@ -479,28 +443,22 @@ function showSection(section) {
     }, 100);
 }
 
-
 /* =====================================================
    CHART CONFIGURATION
 ===================================================== */
-
 Chart.defaults.color = "#9eb3c2";
 Chart.defaults.font.family = "Arial";
 
 const commonOptions = {
     responsive: true,
     maintainAspectRatio: false,
-    animation: {
-        duration: 400
-    },
+    animation: { duration: 400 },
     interaction: {
         intersect: false,
         mode: "index"
     },
     plugins: {
-        legend: {
-            display: false
-        },
+        legend: { display: false },
         tooltip: {
             backgroundColor: "#102536",
             titleColor: "#ffffff",
@@ -511,35 +469,23 @@ const commonOptions = {
     },
     scales: {
         x: {
-            grid: {
-                color: "rgba(255,255,255,0.06)"
-            },
-            ticks: {
-                maxTicksLimit: 10
-            },
+            grid: { color: "rgba(255,255,255,0.06)" },
+            ticks: { maxTicksLimit: 10 },
             title: {
                 display: true,
-                text: "Data Sequence"
+                text: "Waktu & Tanggal" // Keterangan sumbu X
             }
         },
         y: {
-            grid: {
-                color: "rgba(255,255,255,0.06)"
-            },
-            title: {
-                display: true,
-                text: "Measurement"
-            }
+            grid: { color: "rgba(255,255,255,0.06)" },
+            title: { display: true, text: "Measurement" }
         }
     }
 };
 
-
 function createChart(canvasId, label, color, unit) {
-
     return new Chart(document.getElementById(canvasId), {
         type: "line",
-
         data: {
             labels: [],
             datasets: [{
@@ -556,104 +502,96 @@ function createChart(canvasId, label, color, unit) {
                 spanGaps: false
             }]
         },
-
         options: {
             ...commonOptions,
             scales: {
                 ...commonOptions.scales,
                 y: {
                     ...commonOptions.scales.y,
-                    title: {
-                        display: true,
-                        text: unit
-                    }
+                    title: { display: true, text: unit }
                 }
             }
         }
     });
 }
 
-
 const charts = {
-    distance: createChart(
-        "distanceChart",
-        "Water Distance",
-        "#38bdf8",
-        "Distance (m)"
-    ),
-
-    salinity: createChart(
-        "salinityChart",
-        "Water Salinity",
-        "#34d399",
-        "Salinity (PSU)"
-    ),
-
-    temperature: createChart(
-        "temperatureChart",
-        "Water Temperature",
-        "#fbbf24",
-        "Temperature (°C)"
-    )
+    distance: createChart("distanceChart", "Water Distance", "#38bdf8", "Distance (m)"),
+    salinity: createChart("salinityChart", "Water Salinity", "#34d399", "Salinity (PSU)"),
+    temperature: createChart("temperatureChart", "Water Temperature", "#fbbf24", "Temperature (°C)")
 };
 
-
 /* =====================================================
-   DATA PROCESSING
+   DATA PROCESSING & FORMATTING WAKTU
 ===================================================== */
-
-// Reject missing values instead of accidentally displaying
-// null or empty strings as zero.
 function numericValue(value) {
-    if (
-        value === null ||
-        value === undefined ||
-        value === ""
-    ) {
-        return null;
-    }
-
+    if (value === null || value === undefined || value === "") return null;
     const number = Number(value);
     return Number.isFinite(number) ? number : null;
 }
-
 
 function firstValidValue(data, fields) {
     for (const field of fields) {
         const value = numericValue(data[field]);
         if (value !== null) return value;
     }
-
     return null;
 }
 
-
 function formatValue(value, decimals = 2) {
-    return value === null || value === undefined
-        ? "--"
-        : Number(value).toFixed(decimals);
+    return value === null || value === undefined ? "--" : Number(value).toFixed(decimals);
 }
-
 
 function updateCard(id, value, decimals = 2) {
-    document.getElementById(id).textContent =
-        formatValue(value, decimals);
+    document.getElementById(id).textContent = formatValue(value, decimals);
 }
 
+// Fungsi untuk mengekstrak dan memformat waktu & tanggal dari data Firebase
+function formatTimestamp(item) {
+    // Cari field waktu yang mungkin ada di data Firebase Anda
+    const rawTime = item.timestamp || item.waktu || item.time || item.date || item.created_at;
+    
+    let dateObj = null;
+
+    if (rawTime) {
+        // Jika format berupa angka (Millisecond/Second Unix Timestamp)
+        if (!isNaN(rawTime)) {
+            const num = Number(rawTime);
+            dateObj = new Date(num > 10000000000 ? num : num * 1000);
+        } else {
+            // Jika format string (misal: "2026-06-07 14:30:00" atau ISO string)
+            dateObj = new Date(rawTime);
+        }
+    }
+
+    // Jika gagal di-parse atau tidak ada field waktu, gunakan waktu saat ini (fallback)
+    if (!dateObj || isNaN(dateObj.getTime())) {
+        dateObj = new Date();
+    }
+
+    // Ambil Jam:Menit:Detik untuk baris utama
+    const timeString = dateObj.toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    });
+
+    // Ambil Tanggal/Bulan/Tahun untuk baris di bawahnya
+    const dateString = dateObj.toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+    });
+
+    // Menggunakan array (multi-line label di Chart.js) agar tanggal otomatis berada di bawah jam
+    return [timeString, dateString];
+}
 
 /* =====================================================
    UPDATE DASHBOARD
 ===================================================== */
-
 function updateDashboard(snapshot) {
-
     const records = [];
-
-    /*
-      Preserve Firebase child iteration order.
-      Do not sort using date or timestamp fields.
-      The final child is treated as the latest record.
-    */
 
     snapshot.forEach(child => {
         records.push({
@@ -663,207 +601,95 @@ function updateDashboard(snapshot) {
     });
 
     if (records.length === 0) {
-        document.getElementById("connectionStatus").textContent =
-            "Connected - No data";
-
+        document.getElementById("connectionStatus").textContent = "Connected - No data";
         return;
     }
 
     const latest = records[records.length - 1];
 
-
-    /* -----------------------------------------------
-       AIR DATA
-    ------------------------------------------------ */
-
-    const airTemperature = firstValidValue(latest, [
-        "suhu",
-        "suhu_udara",
-        "temperature"
-    ]);
-
-    const humidity = firstValidValue(latest, [
-        "kelembapan",
-        "humidity"
-    ]);
-
-    const pressure = firstValidValue(latest, [
-        "tekanan",
-        "pressure"
-    ]);
-
-    const windSpeed = firstValidValue(latest, [
-        "kecepatan_ms",
-        "kecepatan_angin",
-        "wind_speed"
-    ]);
-
-    const windDirection =
-        latest.arah_angin ??
-        latest.wind_direction ??
-        "--";
+    /* AIR DATA */
+    const airTemperature = firstValidValue(latest, ["suhu", "suhu_udara", "temperature"]);
+    const humidity = firstValidValue(latest, ["kelembapan", "humidity"]);
+    const pressure = firstValidValue(latest, ["tekanan", "pressure"]);
+    const windSpeed = firstValidValue(latest, ["kecepatan_ms", "kecepatan_angin", "wind_speed"]);
+    const windDirection = latest.arah_angin ?? latest.wind_direction ?? "--";
 
     updateCard("airTemperature", airTemperature);
     updateCard("airHumidity", humidity);
     updateCard("airPressure", pressure);
     updateCard("windSpeed", windSpeed);
+    document.getElementById("windDirection").textContent = String(windDirection);
 
-    document.getElementById("windDirection").textContent =
-        String(windDirection);
-
-
-    /* -----------------------------------------------
-       WATER DATA
-    ------------------------------------------------ */
-
-    const waterTemperature = firstValidValue(latest, [
-        "suhu_air",
-        "suhu_air_c",
-        "water_temperature",
-        "suhu"
-    ]);
-
-    const waterSalinity = firstValidValue(latest, [
-        "salinitas_psu",
-        "salinitas",
-        "salinity"
-    ]);
-
-    let waterDistance = firstValidValue(latest, [
-        "jarak_meter",
-        "distance_meter"
-    ]);
+    /* WATER DATA */
+    const waterTemperature = firstValidValue(latest, ["suhu_air", "suhu_air_c", "water_temperature", "suhu"]);
+    const waterSalinity = firstValidValue(latest, ["salinitas_psu", "salinitas", "salinity"]);
+    let waterDistance = firstValidValue(latest, ["jarak_meter", "distance_meter"]);
 
     if (waterDistance === null) {
-        const distanceCm = firstValidValue(latest, [
-            "jarak_cm",
-            "distance_cm"
-        ]);
-
-        if (distanceCm !== null) {
-            waterDistance = distanceCm / 100;
-        }
+        const distanceCm = firstValidValue(latest, ["jarak_cm", "distance_cm"]);
+        if (distanceCm !== null) waterDistance = distanceCm / 100;
     }
 
     updateCard("waterTemperature", waterTemperature);
     updateCard("waterSalinity", waterSalinity);
     updateCard("waterDistance", waterDistance);
 
-
-    /* -----------------------------------------------
-       BUILD GRAPH DATA
-    ------------------------------------------------ */
-
+    /* BUILD GRAPH DATA */
     const labels = [];
     const distanceData = [];
     const salinityData = [];
     const temperatureData = [];
 
-    records.forEach((item, index) => {
+    records.forEach((item) => {
+        // Menggunakan waktu data masuk/timestamp dari item Firebase
+        labels.push(formatTimestamp(item));
 
-        labels.push("Data " + (index + 1));
-
-        let distance = firstValidValue(item, [
-            "jarak_meter",
-            "distance_meter"
-        ]);
-
+        let distance = firstValidValue(item, ["jarak_meter", "distance_meter"]);
         if (distance === null) {
-            const distanceCm = firstValidValue(item, [
-                "jarak_cm",
-                "distance_cm"
-            ]);
-
-            if (distanceCm !== null) {
-                distance = distanceCm / 100;
-            }
+            const distanceCm = firstValidValue(item, ["jarak_cm", "distance_cm"]);
+            if (distanceCm !== null) distance = distanceCm / 100;
         }
 
-        const salinity = firstValidValue(item, [
-            "salinitas_psu",
-            "salinitas",
-            "salinity"
-        ]);
+        const salinity = firstValidValue(item, ["salinitas_psu", "salinitas", "salinity"]);
+        const temperature = firstValidValue(item, ["suhu_air", "suhu_air_c", "water_temperature", "suhu"]);
 
-        const temperature = firstValidValue(item, [
-            "suhu_air",
-            "suhu_air_c",
-            "water_temperature",
-            "suhu"
-        ]);
-
-        distanceData.push(
-            distance !== null && distance >= 0
-                ? distance
-                : null
-        );
-
-        salinityData.push(
-            salinity !== null && salinity >= 0
-                ? salinity
-                : null
-        );
-
+        distanceData.push(distance !== null && distance >= 0 ? distance : null);
+        salinityData.push(salinity !== null && salinity >= 0 ? salinity : null);
         temperatureData.push(temperature);
     });
 
-
-    /* -----------------------------------------------
-       UPDATE ALL THREE CHARTS
-    ------------------------------------------------ */
-
+    /* UPDATE ALL THREE CHARTS */
     updateChart(charts.distance, labels, distanceData);
     updateChart(charts.salinity, labels, salinityData);
     updateChart(charts.temperature, labels, temperatureData);
 
-
-    /* -----------------------------------------------
-       RECORD COUNTS
-    ------------------------------------------------ */
-
-    document.getElementById("airDataCount").textContent =
-        records.length + " records";
-
-    document.getElementById("waterDataCount").textContent =
-        records.length + " records";
-
-    document.getElementById("connectionStatus").textContent =
-        "Firebase Connected";
-
+    /* RECORD COUNTS */
+    document.getElementById("airDataCount").textContent = records.length + " records";
+    document.getElementById("waterDataCount").textContent = records.length + " records";
+    document.getElementById("connectionStatus").textContent = "Firebase Connected";
     document.getElementById("statusDot").classList.add("online");
 }
 
-
 function updateChart(chart, labels, data) {
-
     chart.data.labels = labels;
     chart.data.datasets[0].data = data;
-
     chart.update("none");
 }
-
 
 /* =====================================================
    FIREBASE REALTIME LISTENER
 ===================================================== */
-
 historyRef.on(
     "value",
-
     snapshot => {
         updateDashboard(snapshot);
     },
-
     error => {
         console.error("Firebase error:", error);
-
-        document.getElementById("connectionStatus").textContent =
-            "Connection Error";
-
+        document.getElementById("connectionStatus").textContent = "Connection Error";
         document.getElementById("statusDot").classList.remove("online");
     }
 );
-
 </script>
 </body>
 </html>
