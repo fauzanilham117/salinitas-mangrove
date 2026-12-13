@@ -380,10 +380,19 @@ footer {
 
         <div class="card">
             <div class="card-icon">📏</div>
-            <div class="card-label">Water Distance</div>
+            <div class="card-label">Water Distance (Sensor to Surface)</div>
             <div>
                 <span class="card-value" id="waterDistance">--</span>
                 <span class="card-unit">m</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">🌊</div>
+            <div class="card-label">Sea Level / Tide Height</div>
+            <div>
+                <span class="card-value" id="waterLevel">--</span>
+                <span class="card-unit">cm</span>
             </div>
         </div>
 
@@ -393,11 +402,11 @@ footer {
 
         <div class="chart-card">
             <div class="chart-heading">
-                <h3>Water Distance</h3>
-                <p>Distance sensor measurement over time</p>
+                <h3>Sea Level / Tide Height</h3>
+                <p>Calculated water level: 246 cm minus sensor-to-water distance</p>
             </div>
             <div class="chart-container">
-                <canvas id="distanceChart"></canvas>
+                <canvas id="seaLevelChart"></canvas>
             </div>
         </div>
 
@@ -459,6 +468,9 @@ if (!firebase.apps.length) {
 
 const database = firebase.database();
 const historyRef = database.ref("cuaca/history");
+
+// Jarak tetap dari dasar pengukuran ke sensor (cm).
+const SENSOR_HEIGHT_CM = 246;
 
 
 /* NAVIGATION */
@@ -595,11 +607,11 @@ function createChart(canvasId, label, color, unit) {
 /* INITIALIZE CHARTS */
 
 const charts = {
-    distance: createChart(
-        "distanceChart",
-        "Water Distance",
+    seaLevel: createChart(
+        "seaLevelChart",
+        "Sea Level / Tide Height",
         "#38bdf8",
-        "Distance (m)"
+        "Water Level (cm)"
     ),
 
     salinity: createChart(
@@ -752,6 +764,20 @@ function getWaterDistance(item) {
     return distance;
 }
 
+/*
+ * Menghitung ketinggian muka air laut:
+ * tinggi referensi sensor (246 cm) - jarak sensor ke permukaan air (cm).
+ * Nilai null dikembalikan jika data jarak tidak tersedia.
+ */
+function getSeaLevelCm(item) {
+    const distanceMeter = getWaterDistance(item);
+
+    if (distanceMeter === null) return null;
+
+    const distanceCm = distanceMeter * 100;
+    return SENSOR_HEIGHT_CM - distanceCm;
+}
+
 
 /* UPDATE CHART */
 
@@ -797,6 +823,12 @@ function updateDashboard(snapshot) {
 
         document.getElementById("lastUpdate").textContent =
             "Last Update: No data";
+
+        ["airTemperature", "airHumidity", "airPressure", "windSpeed",
+         "windDirection", "waterTemperature", "waterSalinity",
+         "waterDistance", "waterLevel"].forEach(id => {
+            document.getElementById(id).textContent = "--";
+        });
 
         Object.values(charts).forEach(chart => {
             chart.data.labels = [];
@@ -882,10 +914,12 @@ function updateDashboard(snapshot) {
     );
 
     const waterDistance = getWaterDistance(latest);
+    const seaLevel = getSeaLevelCm(latest);
 
     updateCard("waterTemperature", waterTemperature);
     updateCard("waterSalinity", waterSalinity);
     updateCard("waterDistance", waterDistance);
+    updateCard("waterLevel", seaLevel, 1);
 
 
     /* GRAPH DATA */
@@ -896,6 +930,9 @@ function updateDashboard(snapshot) {
             ...item,
 
             distance: getWaterDistance(item),
+
+            // Nilai pasang surut hasil pengurangan 246 cm - jarak sensor ke air.
+            seaLevel: getSeaLevelCm(item),
 
             salinity: firstValidValue(
                 item,
@@ -915,7 +952,7 @@ function updateDashboard(snapshot) {
 
     /* UPDATE THREE CHARTS */
 
-    updateChart(charts.distance, graphRecords, "distance");
+    updateChart(charts.seaLevel, graphRecords, "seaLevel");
     updateChart(charts.salinity, graphRecords, "salinity");
     updateChart(charts.temperature, graphRecords, "temperature");
 
