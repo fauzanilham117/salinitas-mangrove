@@ -7,6 +7,7 @@
 <title>Environmental Monitoring Dashboard</title>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
 <style>
 * {
@@ -151,6 +152,36 @@ header {
     margin-left: 5px;
 }
 
+/* KATEGORI KUALITAS AIR */
+.quality-status {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 7px 15px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+}
+.quality-good {
+    color: #34d399;
+    background: rgba(52,211,153,0.15);
+    border: 1px solid #34d399;
+}
+.quality-poor {
+    color: #f87171;
+    background: rgba(248,113,113,0.15);
+    border: 1px solid #f87171;
+}
+.quality-invalid {
+    color: #fbbf24;
+    background: rgba(251,191,36,0.13);
+    border: 1px solid #fbbf24;
+}
+.quality-unknown {
+    color: #9eb3c2;
+    background: rgba(158,179,194,0.12);
+    border: 1px solid #71899a;
+}
+
 .card-icon {
     font-size: 22px;
     margin-bottom: 12px;
@@ -203,6 +234,29 @@ header {
     color: #8faabb;
     font-size: 12px;
 }
+
+/* TOMBOL EKSPOR DATA */
+.export-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: -12px 0 25px;
+}
+.export-btn {
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    padding: 11px 18px;
+    color: #ffffff;
+    background: #176b87;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .2s;
+}
+.export-btn:hover { background: #1b9aaa; transform: translateY(-1px); }
+.export-btn.csv { background: #23734f; }
+.export-btn.csv:hover { background: #2d9667; }
+.export-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 
 .hidden {
     display: none !important;
@@ -290,6 +344,11 @@ footer {
     </button>
 </nav>
 
+<div class="export-toolbar">
+    <button class="export-btn" id="excelExportBtn" disabled onclick="exportExcel()">⬇ Download Excel</button>
+    <button class="export-btn csv" id="csvExportBtn" disabled onclick="exportCSV()">⬇ Download CSV</button>
+</div>
+
 <section id="airSection">
     <div class="section-title">
         <h2>Atmospheric Conditions</h2>
@@ -375,6 +434,9 @@ footer {
             <div>
                 <span class="card-value" id="waterSalinity">--</span>
                 <span class="card-unit">PSU</span>
+            </div>
+            <div>
+                <span id="waterQuality" class="quality-status quality-unknown">Waiting for data</span>
             </div>
         </div>
 
@@ -468,6 +530,7 @@ if (!firebase.apps.length) {
 
 const database = firebase.database();
 const historyRef = database.ref("cuaca/history");
+let allRecords = []; // Menyimpan seluruh data Firebase untuk ekspor.
 
 // Jarak tetap dari dasar pengukuran ke sensor (cm).
 const SENSOR_HEIGHT_CM = 246;
@@ -664,6 +727,31 @@ function updateCard(id, value, decimals = 2) {
 }
 
 
+/* KATEGORI KUALITAS AIR BERDASARKAN SALINITAS */
+function getWaterQuality(salinity) {
+    if (salinity === null || !Number.isFinite(salinity)) return "NO DATA";
+    if (salinity < 0) return "INVALID";
+    if (salinity < 34) return "GOOD - Baik";
+    return "POOR - Tidak Baik";
+}
+
+function updateWaterQuality(salinity) {
+    const element = document.getElementById("waterQuality");
+    const quality = getWaterQuality(salinity);
+    element.textContent = quality;
+
+    if (quality === "GOOD - Baik") {
+        element.className = "quality-status quality-good";
+    } else if (quality === "POOR - Tidak Baik") {
+        element.className = "quality-status quality-poor";
+    } else if (quality === "INVALID") {
+        element.className = "quality-status quality-invalid";
+    } else {
+        element.className = "quality-status quality-unknown";
+    }
+}
+
+
 /* TIMESTAMP */
 
 function getTimestamp(item) {
@@ -812,6 +900,8 @@ function updateDashboard(snapshot) {
     });
 
     if (records.length === 0) {
+        allRecords = [];
+        updateWaterQuality(null);
         document.getElementById("connectionStatus").textContent =
             "Connected - No data";
 
@@ -853,6 +943,9 @@ function updateDashboard(snapshot) {
         return dateA - dateB;
     });
 
+    allRecords = records.slice();
+    document.getElementById("excelExportBtn").disabled = records.length === 0;
+    document.getElementById("csvExportBtn").disabled = records.length === 0;
 
     const latest = records[records.length - 1];
 
@@ -918,6 +1011,7 @@ function updateDashboard(snapshot) {
 
     updateCard("waterTemperature", waterTemperature);
     updateCard("waterSalinity", waterSalinity);
+    updateWaterQuality(waterSalinity);
     updateCard("waterDistance", waterDistance);
     updateCard("waterLevel", seaLevel, 1);
 
@@ -969,6 +1063,81 @@ function updateDashboard(snapshot) {
     /* LAST UPDATE */
 
     updateLastUpdate(latest);
+}
+
+
+/* EKSPOR DATA FIREBASE KE EXCEL DAN CSV */
+function getExportRows() {
+    return allRecords.map((item, index) => {
+        const timestamp = formatTimestamp(item);
+        const salinity = firstValidValue(item, ["salinitas_psu", "salinitas", "salinity"]);
+        const distance = getWaterDistance(item);
+        const waterLevel = getSeaLevelCm(item);
+
+        return {
+            "No": index + 1,
+            "Firebase Key": item.key ?? "",
+            "Tanggal": timestamp.date,
+            "Waktu": timestamp.time,
+            "Suhu Udara (°C)": firstValidValue(item, ["suhu_udara", "suhu", "temperature"]),
+            "Kelembaban Udara (%)": firstValidValue(item, ["kelembapan", "humidity"]),
+            "Tekanan Udara (hPa)": firstValidValue(item, ["tekanan", "pressure"]),
+            "Kecepatan Angin (m/s)": firstValidValue(item, ["kecepatan_ms", "kecepatan_angin", "wind_speed"]),
+            "Arah Angin": item.arah_angin ?? item.wind_direction ?? "",
+            "Suhu Air (°C)": firstValidValue(item, ["suhu_air", "suhu_air_c", "water_temperature"]),
+            "Salinitas (PSU)": salinity,
+            "Kategori Kualitas Air": getWaterQuality(salinity),
+            "Jarak Sensor ke Permukaan Air (m)": distance,
+            "Tinggi Muka Air (cm)": waterLevel
+        };
+    });
+}
+
+function exportExcel() {
+    if (!allRecords.length) {
+        alert("Belum ada data Firebase untuk diunduh.");
+        return;
+    }
+    if (typeof XLSX === "undefined") {
+        alert("Library Excel belum berhasil dimuat. Periksa koneksi internet lalu coba lagi.");
+        return;
+    }
+
+    const rows = getExportRows();
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    worksheet["!cols"] = [
+        { wch: 7 }, { wch: 22 }, { wch: 16 }, { wch: 12 },
+        { wch: 17 }, { wch: 22 }, { wch: 20 }, { wch: 21 },
+        { wch: 16 }, { wch: 16 }, { wch: 17 }, { wch: 25 },
+        { wch: 31 }, { wch: 20 }
+    ];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Data Monitoring");
+    XLSX.writeFile(workbook, "Environmental_Monitoring_Data.xlsx");
+}
+
+function exportCSV() {
+    if (!allRecords.length) {
+        alert("Belum ada data Firebase untuk diunduh.");
+        return;
+    }
+    if (typeof XLSX === "undefined") {
+        alert("Library ekspor belum berhasil dimuat. Periksa koneksi internet lalu coba lagi.");
+        return;
+    }
+
+    const rows = getExportRows();
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    const csv = "\uFEFF" + XLSX.utils.sheet_to_csv(worksheet);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "Environmental_Monitoring_Data.csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
 }
 
 
